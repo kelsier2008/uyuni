@@ -16,6 +16,9 @@ type SelectedRowDetailsProps = {
   /** flag indicating whether to show the number of selected items */
   selectable?: boolean;
 
+  /** override whether all items in the current view are selected */
+  allSelected?: boolean;
+
   /** function called when the clear button is clicked. This should reset the selection. */
   onClear: () => void;
 
@@ -27,7 +30,7 @@ type SelectedRowDetailsProps = {
 export function SelectedRowDetails({ selectable = false, selectedCount = 0, ...props }: SelectedRowDetailsProps) {
   const isVisible = selectable && selectedCount > 0;
 
-  const allSelected = selectedCount === props.itemCount;
+  const allSelected = props.allSelected ?? selectedCount === props.itemCount;
   return (
     <div className={`selected-row-details ${isVisible ? "show-details" : "hide-details"}`} aria-hidden={!isVisible}>
       {!isVisible ? null : allSelected ? (

@@ -61,4 +61,11 @@ describe("SelectedRowDetails", () => {
 
     expect(onClear).toHaveBeenCalledTimes(1);
   });
+
+  test("keeps Select all available when allSelected is false even if selectedCount equals itemCount", () => {
+    render(<SelectedRowDetails {...defaultProps} selectable itemCount={1} selectedCount={1} allSelected={false} />);
+
+    expect(screen.getByText("1 item selected.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /select all 1 item across all pages/i })).toBeTruthy();
+  });
 });

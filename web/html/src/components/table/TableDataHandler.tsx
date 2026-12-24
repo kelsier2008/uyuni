@@ -386,6 +386,7 @@ export class TableDataHandler extends Component<Props, State> {
     const isTableHeaderEmpty = !this.props.titleButtons && !searchField && !this.props.additionalFilters;
     const stickyHeader = this.props.stickyHeader;
 
+    let allFilteredSelected = selectedItems.length === itemCount;
     if (this.props.selectable) {
       const isSelectable =
         typeof this.props.selectable === "boolean" ? () => this.props.selectable : this.props.selectable;
@@ -402,6 +403,8 @@ export class TableDataHandler extends Component<Props, State> {
       };
 
       const allSelected = currIds.length > 0 && currIds.every((id) => selectedItems.includes(id));
+      allFilteredSelected =
+        itemCount <= currItems.length ? allSelected : allSelected && selectedItems.length >= itemCount;
       const checkbox = (
         <Header key="check" width="30px">
           <input type="checkbox" checked={allSelected} onChange={(e) => handleSelectAll(e.target.checked)} />
@@ -504,6 +507,7 @@ export class TableDataHandler extends Component<Props, State> {
                 </div>
               </div>
               <SelectedRowDetails
+                allSelected={allFilteredSelected}
                 itemCount={itemCount}
                 onClear={handleSearchPanelClear}
                 onSelectAll={handleSearchPanelSelectAll}

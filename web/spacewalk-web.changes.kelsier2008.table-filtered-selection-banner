@@ -1,0 +1,2 @@
+- Fix table selection banner when filtered items are unselected
+  (gh#uyuni-project/uyuni#13288)
