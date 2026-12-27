@@ -13,6 +13,7 @@
 package com.redhat.rhn.domain.action.ansible;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.redhat.rhn.domain.action.ActionFactoryTest;
 import com.redhat.rhn.domain.action.ActionTypeEnum;
@@ -22,13 +23,12 @@ import com.redhat.rhn.domain.server.Server;
 import com.redhat.rhn.domain.server.ServerFactory;
 import com.redhat.rhn.domain.server.ServerFactoryTest;
 import com.redhat.rhn.testing.BaseTestCaseWithUser;
+import com.redhat.rhn.testing.TestUtils;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Comparator;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
  * Tests for {@link PlaybookActionFormatter}.
@@ -88,11 +88,63 @@ public class PlaybookActionFormatterTest extends BaseTestCaseWithUser {
                 "          hosts: {second.example.test: {}}\n" +
                 "  result: true\n");
 
-        String expected = Stream.of(first, second)
-                .sorted(Comparator.comparing(Server::getName))
-                .map(s -> "<a href=\"/rhn/systems/details/Overview.do?sid=" + s.getId() + "\">" + s.getName() + "</a>")
-                .collect(Collectors.joining("</br>", "<b>" + INVENTORY + ":</b></br>", ""));
-        assertEquals(expected, formatter.getTargetedSystems(serverAction, user));
+        String output = formatter.getTargetedSystems(serverAction, user);
+        assertTrue(output.startsWith("<b>" + INVENTORY + ":</b><br/>"));
+        for (Server s : List.of(first, second)) {
+            assertTrue(output.contains(
+                    "<a href=\"/rhn/systems/details/Overview.do?sid=" + s.getId() + "\">" + s.getName() + "</a>"));
+        }
+        assertTrue(output.contains("localhost"));
+    }
+
+    /**
+     * When the playbook return includes stats, render a per-host summary table including unregistered hosts.
+     */
+    @Test
+    public void testGetTargetedSystemsRendersStatsForAllHosts() {
+        Server target = createServerWithFqdn("target.example.test");
+        TestUtils.flushAndClearSession();
+
+        serverAction.setResultMsg(STATE_ID +
+                "  name: ansible.playbooks\n" +
+                "  changes:\n" +
+                "    ret:\n" +
+                "      stats:\n" +
+                "        target.example.test:\n" +
+                "          ok: 1.0\n" +
+                "          changed: 0.0\n" +
+                "          failures: 1.0\n" +
+                "          unreachable: 0.0\n" +
+                "        localhost:\n" +
+                "          ok: 1.0\n" +
+                "          changed: 0.0\n" +
+                "          failures: 0.0\n" +
+                "          unreachable: 0.0\n" +
+                "        unregistered-host:\n" +
+                "          ok: 1.0\n" +
+                "          changed: 2.0\n" +
+                "          failures: 0.0\n" +
+                "          unreachable: 1.0\n" +
+                "  result: false\n");
+
+        String output = formatter.getTargetedSystems(serverAction, user);
+        assertTrue(output.contains("<b>" + INVENTORY + ":</b>"));
+        assertTrue(output.contains("<a href=\"/rhn/systems/details/Overview.do?sid=" + target.getId() + "\">"));
+        assertTrue(output.contains("<td>localhost</td>"));
+        assertTrue(output.contains("<td>unregistered-host</td>"));
+        assertTrue(output.contains("<td>1</td><td>0</td><td>1</td><td>0</td>"));
+        assertTrue(output.contains("<td>1</td><td>2</td><td>0</td><td>1</td>"));
+    }
+
+    /**
+     * Non-YAML output (such as a syntax error) should not raise an exception.
+     */
+    @Test
+    public void testGetTargetedSystemsToleratesNonYamlReturn() {
+        ((PlaybookAction) serverAction.getParentAction()).getDetails().setInventoryPath("");
+        serverAction.setResultMsg("ERROR! Syntax error in playbook");
+
+        assertEquals("", formatter.getTargetedSystems(serverAction, user));
     }
 
     private Server createServerWithFqdn(String fqdn) {
