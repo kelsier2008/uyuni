@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Comparator;
 import java.util.List;
 
 public class ListsTest  {
@@ -133,5 +134,17 @@ public class ListsTest  {
 
         result = Lists.merge(List.of(1, 2, 3), List.of());
         assertEquals(List.of(1, 2, 3), result);
+    }
+
+    @Test
+    public void testListOfListComparatorUnequalLengths() {
+        Comparator<List<Integer>> comparator = Lists.listOfListComparator(Integer::compareTo);
+
+        assertTrue(comparator.compare(List.of(1), List.of(1, 2)) < 0);
+        assertTrue(comparator.compare(List.of(1, 2), List.of(1)) > 0);
+        assertEquals(0, comparator.compare(List.of(1, 2), List.of(1, 2)));
+        assertTrue(comparator.compare(List.of(1, 3), List.of(1, 2, 0)) > 0);
+        assertTrue(comparator.compare(List.of(), List.of(1)) < 0);
+        assertTrue(comparator.compare(List.of(1), List.of()) > 0);
     }
 }

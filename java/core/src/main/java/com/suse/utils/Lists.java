@@ -80,7 +80,8 @@ public class Lists {
                 return 0;
             }
 
-            for (int i = 0; i < o1.size(); i++) {
+            int minSize = Math.min(o1.size(), o2.size());
+            for (int i = 0; i < minSize; i++) {
                 T t1 = o1.get(i);
                 T t2 = o2.get(i);
 
@@ -92,13 +93,17 @@ public class Lists {
                     return -1;
                 }
 
+                if (t1 == null) {
+                    continue;
+                }
+
                 int compare = elementComparator.compare(t1, t2);
                 if (compare != 0) {
                     return compare;
                 }
             }
 
-            return 0;
+            return Integer.compare(o1.size(), o2.size());
         };
     }
 
